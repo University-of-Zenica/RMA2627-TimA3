@@ -1,0 +1,74 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# .NET build
+**/bin/
+**/obj/
+*.nupkg
+project.lock.json
+artifacts/
+
+# Flutter / Dart
+**/.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+**/build/
+coverage/
+*.iml
+mobile/.metadata
+
+# Android lokalni SDK path (nikad u repo)
+local.properties
+**/local.properties
+
+# Android ostalo
+**/android/.gradle/
+**/android/captures/
+**/android/app/debug
+**/android/app/profile
+**/android/app/release
+**/android/**/GeneratedPluginRegistrant.java
+**/.cxx/
+
+# Secrets / env
+.env
+.env.*
+*.env
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+.envrc
+secrets.json
+**/secrets.json
+**/secrets/
+*.pem
+*.pfx
+*.p12
+*.key
+*.crt
+*.jks
+*.keystore
+key.properties
+**/key.properties
+appsettings.*.local.json
+**/appsettings.*.local.json
+appsettings.Secrets.json
+**/appsettings.Secrets.json
+
+# Docker volume (ako se ikad mapira u folder)
+postgres-data/
+
+# Logs
+*.log

@@ -1,0 +1,16 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/GorivoBA.Api/GorivoBA.Api.csproj" />
+    <Project Path="src/GorivoBA.Application/GorivoBA.Application.csproj" />
+    <Project Path="src/GorivoBA.Domain/GorivoBA.Domain.csproj" />
+    <Project Path="src/GorivoBA.Infrastructure/GorivoBA.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GorivoBA.Tests/GorivoBA.Tests.csproj" />
+  </Folder>
+</Solution>

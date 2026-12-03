@@ -1,0 +1,5 @@
+@GorivoBA.Api_HostAddress = http://localhost:5225
+
+### TODO: API zahtjevi
+GET {{GorivoBA.Api_HostAddress}}/
+Accept: application/json

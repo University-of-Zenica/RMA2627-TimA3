@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: gorivoba-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gorivoba
+      POSTGRES_PASSWORD: gorivoba
+      POSTGRES_DB: gorivoba
+    ports:
+      - "5432:5432"
+    volumes:
+      - gorivoba_pgdata:/var/lib/postgresql/data
+
+volumes:
+  gorivoba_pgdata:
