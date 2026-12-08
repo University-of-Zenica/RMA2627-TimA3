@@ -1,5 +1,6 @@
 using GorivoBA.Application.DTOs;
 using GorivoBA.Application.Interfaces.Persistence;
+using GorivoBA.Application.Interfaces.Services;
 using GorivoBA.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,7 @@ namespace GorivoBA.Api.Controllers;
 
 [ApiController]
 [Route("api/prices")]
-public sealed class PricesController(IAppDbContext db) : ControllerBase
+public sealed class PricesController(IAppDbContext db, IStationPriceQuery stationPrices) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<FuelPriceDto>), StatusCodes.Status200OK)]
@@ -61,6 +62,28 @@ public sealed class PricesController(IAppDbContext db) : ControllerBase
             .ToListAsync(cancellationToken);
 
         return Ok(items);
+    }
+
+    [HttpGet("cards")]
+    [ProducesResponseType(typeof(IReadOnlyList<StationPriceCardDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(string), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<IReadOnlyList<StationPriceCardDto>>> GetCards(
+        [FromQuery] Guid? cityId,
+        [FromQuery] double? lat,
+        [FromQuery] double? lng,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var cards = await stationPrices.GetCardsAsync(
+                new StationPriceCardQuery(cityId, lat, lng),
+                cancellationToken);
+            return Ok(cards);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     [HttpGet("fuel-types")]
