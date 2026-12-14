@@ -6,7 +6,6 @@ import 'price_format.dart';
 import 'prices_controller.dart';
 import 'prices_ui_state.dart';
 import 'widgets/fuel_category_chips.dart';
-import 'widgets/prices_bottom_nav.dart';
 import 'widgets/prices_filter_sheet.dart';
 import 'widgets/prices_header.dart';
 import 'widgets/prices_sort_bar.dart';
@@ -29,7 +28,6 @@ class FuelPricesScreen extends ConsumerWidget {
           data: (state) => _PricesBody(state: state),
         ),
       ),
-      bottomNavigationBar: const PricesBottomNav(),
     );
   }
 }
