@@ -1,3 +1,4 @@
 # features/trips
 
-Rute / putovanja i deep linkovi ka rutama.
+Planer putovanja: unos polaska/odredišta, broj dana, optimizacija rute,
+dnevne dionice s preporukom točenja i deep link navigacija.

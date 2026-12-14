@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'app/router.dart';
 import 'core/theme/app_theme.dart';
-import 'features/prices/presentation/fuel_prices_screen.dart';
 
 void main() {
   runApp(const GorivoBAApp());
@@ -15,11 +15,11 @@ class GorivoBAApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ProviderScope(
-      child: MaterialApp(
+      child: MaterialApp.router(
         title: 'GorivoBA',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        home: const FuelPricesScreen(),
+        routerConfig: goRouter,
       ),
     );
   }
