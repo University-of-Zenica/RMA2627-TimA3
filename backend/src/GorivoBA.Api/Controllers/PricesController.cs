@@ -9,7 +9,10 @@ namespace GorivoBA.Api.Controllers;
 
 [ApiController]
 [Route("api/prices")]
-public sealed class PricesController(IAppDbContext db, IStationPriceQuery stationPrices) : ControllerBase
+public sealed class PricesController(
+    IAppDbContext db,
+    IStationPriceQuery stationPrices,
+    ICijeneGorivaSyncService cijeneGorivaSync) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<FuelPriceDto>), StatusCodes.Status200OK)]
@@ -62,6 +65,21 @@ public sealed class PricesController(IAppDbContext db, IStationPriceQuery statio
             .ToListAsync(cancellationToken);
 
         return Ok(items);
+    }
+
+    [HttpPost("sync")]
+    [ProducesResponseType(typeof(CijeneGorivaSyncResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(CijeneGorivaSyncResultDto), StatusCodes.Status502BadGateway)]
+    [ProducesResponseType(typeof(CijeneGorivaSyncResultDto), StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<CijeneGorivaSyncResultDto>> Sync(CancellationToken cancellationToken)
+    {
+        var result = await cijeneGorivaSync.SyncAsync(cancellationToken);
+        if (!result.Success && result.CitiesProcessed == 0)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway, result);
+        }
+
+        return Ok(result);
     }
 
     [HttpGet("cards")]

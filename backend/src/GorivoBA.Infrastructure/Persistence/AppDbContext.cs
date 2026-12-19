@@ -30,9 +30,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         modelBuilder.Entity<City>(entity =>
         {
             entity.HasKey(x => x.Id);
+            entity.Property(x => x.ExternalId).HasMaxLength(80);
             entity.Property(x => x.Name).HasMaxLength(120).IsRequired();
             entity.Property(x => x.Region).HasMaxLength(120).IsRequired();
             entity.HasIndex(x => x.Name);
+            entity.HasIndex(x => x.ExternalId).IsUnique().HasFilter("\"ExternalId\" IS NOT NULL");
         });
 
         modelBuilder.Entity<Brand>(entity =>
@@ -44,6 +46,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         modelBuilder.Entity<Station>(entity =>
         {
             entity.HasKey(x => x.Id);
+            entity.Property(x => x.ExternalId).HasMaxLength(250);
+            entity.HasIndex(x => x.ExternalId).IsUnique().HasFilter("\"ExternalId\" IS NOT NULL");
             entity.Property(x => x.Name).HasMaxLength(160).IsRequired();
             entity.Property(x => x.Description).HasMaxLength(2000);
             entity.Property(x => x.Address).HasMaxLength(250).IsRequired();

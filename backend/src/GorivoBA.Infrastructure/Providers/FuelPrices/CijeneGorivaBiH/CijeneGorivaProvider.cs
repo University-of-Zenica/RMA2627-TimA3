@@ -1,27 +1,38 @@
+using GorivoBA.Application.Interfaces.Persistence;
 using GorivoBA.Application.Interfaces.Providers;
-using Microsoft.Extensions.Configuration;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace GorivoBA.Infrastructure.Providers.FuelPrices.CijeneGorivaBiH;
 
 /// <summary>
-/// Budući adapter za cijenegoriva.ba. Dok dozvola/API ključ ne stigne, vraća prazan skup.
+/// Čita cijene koje je CijeneGorivaSyncService upisao iz javnog API-ja cijenegoriva.ba.
 /// </summary>
 public sealed class CijeneGorivaProvider(
-    IConfiguration configuration,
+    IAppDbContext db,
     ILogger<CijeneGorivaProvider> logger) : IFuelPriceProvider
 {
-    public string SourceName => "cijenegoriva.ba";
+    public string SourceName => CijeneGorivaSyncService.SourceName;
 
-    public Task<IReadOnlyList<FuelPriceSnapshot>> GetLatestAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<FuelPriceSnapshot>> GetLatestAsync(CancellationToken cancellationToken = default)
     {
-        var apiKey = configuration["CijeneGoriva:ApiKey"];
-        if (string.IsNullOrWhiteSpace(apiKey))
+        var snapshots = await db.FuelPrices
+            .AsNoTracking()
+            .Where(p => p.Source == SourceName)
+            .Select(p => new FuelPriceSnapshot(
+                p.StationId,
+                p.FuelTypeId,
+                p.Amount,
+                p.Currency,
+                p.ObservedAt,
+                p.Source))
+            .ToListAsync(cancellationToken);
+
+        if (snapshots.Count == 0)
         {
-            logger.LogInformation("CijeneGoriva provider nije konfigurisan (CijeneGoriva:ApiKey). Koristiti seed/fallback.");
+            logger.LogInformation("Nema cijena izvora {Source}. Pokrenite POST /api/prices/sync.", SourceName);
         }
 
-        IReadOnlyList<FuelPriceSnapshot> empty = [];
-        return Task.FromResult(empty);
+        return snapshots;
     }
 }
