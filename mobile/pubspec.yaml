@@ -36,6 +36,9 @@ dependencies:
   # Mape
   google_maps_flutter: ^2.20.0
   google_maps_flutter_web: ^0.6.5
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
+  geolocator: ^14.2.0
 
   # Rute / deep linkovi
   go_router: ^18.1.5

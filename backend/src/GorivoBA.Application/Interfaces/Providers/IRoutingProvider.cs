@@ -10,4 +10,9 @@ public interface IRoutingProvider
         double destinationLatitude,
         double destinationLongitude,
         CancellationToken cancellationToken = default);
+
+    Task<ComputedRouteDto> ComputeRouteAsync(
+        RouteWaypointDto origin,
+        RouteWaypointDto destination,
+        CancellationToken cancellationToken = default);
 }

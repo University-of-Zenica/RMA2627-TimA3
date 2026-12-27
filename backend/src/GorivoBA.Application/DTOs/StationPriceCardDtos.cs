@@ -9,4 +9,6 @@ public sealed record StationPriceCardDto(
     string City,
     double? DistanceKm,
     IReadOnlyDictionary<string, decimal> Prices,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    double Latitude,
+    double Longitude);

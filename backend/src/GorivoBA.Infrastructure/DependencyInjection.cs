@@ -51,9 +51,26 @@ public static class DependencyInjection
             services.AddScoped<IFuelPriceProvider, SeedFuelPriceProvider>();
         }
 
+        services.Configure<GoogleMapsOptions>(configuration.GetSection(GoogleMapsOptions.SectionName));
+        services.AddHttpClient<GoogleRoutesApiClient>((sp, client) =>
+            ConfigureGoogleClient(sp, client, "https://routes.googleapis.com/"));
+        services.AddHttpClient<GooglePlacesApiClient>((sp, client) =>
+            ConfigureGoogleClient(sp, client, "https://places.googleapis.com/"));
+        services.AddHttpClient<GoogleGeocodingApiClient>((sp, client) =>
+            ConfigureGoogleClient(sp, client, "https://maps.googleapis.com/"));
+
         services.AddScoped<IRoutingProvider, GoogleRoutesProvider>();
         services.AddScoped<IPlacesProvider, GooglePlacesProvider>();
+        services.AddScoped<IGeocodingProvider, GoogleGeocodingProvider>();
 
         return services;
+    }
+
+    private static void ConfigureGoogleClient(IServiceProvider sp, HttpClient client, string baseAddress)
+    {
+        var options = sp.GetRequiredService<IOptions<GoogleMapsOptions>>().Value;
+        client.BaseAddress = new Uri(baseAddress);
+        client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds <= 0 ? 15 : options.TimeoutSeconds);
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
     }
 }
