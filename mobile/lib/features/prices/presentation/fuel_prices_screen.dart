@@ -1,5 +1,7 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import 'price_format.dart';
@@ -24,7 +26,10 @@ class FuelPricesScreen extends ConsumerWidget {
         bottom: false,
         child: asyncState.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Center(child: Text('Greška: $error')),
+          error: (error, _) => _ErrorBody(
+            message: _pricesErrorMessage(error),
+            onRetry: () => ref.read(pricesControllerProvider.notifier).retry(),
+          ),
           data: (state) => _PricesBody(state: state),
         ),
       ),
@@ -114,13 +119,62 @@ class _PricesBody extends ConsumerWidget {
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
                         final station = stations[index];
-                        return StationPriceCard(
-                          station: station,
-                          category: state.category,
-                          isCheapest: station.id == cheapestId,
+                        return GestureDetector(
+                          onTap: () => context.push('/stations/${station.id}'),
+                          child: StationPriceCard(
+                            station: station,
+                            category: state.category,
+                            isCheapest: station.id == cheapestId,
+                          ),
                         );
                       },
                     ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _pricesErrorMessage(Object error) {
+  if (error is DioException) {
+    if (error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.receiveTimeout ||
+        error.type == DioExceptionType.connectionError) {
+      return 'Nema veze sa serverom.';
+    }
+    return error.message ?? 'Greška pri učitavanju cijena goriva.';
+  }
+  return 'Greška pri učitavanju cijena goriva.';
+}
+
+class _ErrorBody extends StatelessWidget {
+  const _ErrorBody({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 16,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: onRetry,
+              child: const Text('Pokušaj ponovo'),
             ),
           ],
         ),

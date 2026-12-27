@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_colors.dart';
+import '../features/directory/presentation/directory_screen.dart';
 import '../features/prices/presentation/fuel_prices_screen.dart';
+import '../features/station_details/presentation/station_details_screen.dart';
+
 import '../features/recommended/presentation/recommended_screen.dart';
 import '../features/trips/presentation/trip_planner_screen.dart';
 import '../shared/widgets/app_bottom_nav.dart';
@@ -53,13 +56,18 @@ final goRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/shop',
-              builder: (context, state) => const _PlaceholderScreen(
-                title: 'Shop',
-              ),
+              builder: (context, state) => const DirectoryScreen(),
             ),
           ],
         ),
       ],
+    ),
+    GoRoute(
+      path: '/stations/:id',
+      builder: (context, state) {
+        final id = state.pathParameters['id']!;
+        return StationDetailsScreen(stationId: id);
+      },
     ),
   ],
 );

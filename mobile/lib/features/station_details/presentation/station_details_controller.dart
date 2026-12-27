@@ -16,15 +16,19 @@ final stationDetailsControllerProvider = NotifierProvider.family<
     StationDetailsState,
     String>(StationDetailsController.new);
 
-class StationDetailsController extends FamilyNotifier<StationDetailsState, String> {
+class StationDetailsController extends Notifier<StationDetailsState> {
+  StationDetailsController(this.stationId);
+
+  final String stationId;
+
   @override
-  StationDetailsState build(String stationId) {
+  StationDetailsState build() {
     Future.microtask(() => load(stationId));
     return const StationDetailsLoading();
   }
 
   Future<void> load([String? stationId]) async {
-    final id = stationId ?? arg;
+    final id = stationId ?? this.stationId;
     final previousFavorite = switch (state) {
       StationDetailsSuccess(:final isFavorite) => isFavorite,
       _ => false,
