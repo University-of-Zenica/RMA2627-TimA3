@@ -22,14 +22,13 @@ public sealed class GooglePlacesApiClient(
         int radiusMeters,
         CancellationToken cancellationToken)
     {
-        var maps = options.Value;
         var payload = new SearchNearbyRequest(
             ["gas_station"],
             20,
             new LocationRestriction(new Circle(new LatLng(latitude, longitude), radiusMeters)),
             "DISTANCE",
             "bs",
-            maps.DefaultRegionCode);
+            RegionCode: null);
 
         return SearchPlacesAsync("v1/places:searchNearby", payload, cancellationToken);
     }
@@ -47,7 +46,7 @@ public sealed class GooglePlacesApiClient(
         LocationBias? bias = null;
         if (latitude is double lat && longitude is double lng)
         {
-            var radius = radiusMeters is > 0 ? radiusMeters.Value : Math.Min(5_000, maps.MaxNearbyRadiusMeters);
+            var radius = radiusMeters is > 0 ? radiusMeters.Value : Math.Min(10_000, maps.MaxNearbyRadiusMeters);
             bias = new LocationBias(new Circle(new LatLng(lat, lng), radius));
         }
 
@@ -58,7 +57,7 @@ public sealed class GooglePlacesApiClient(
             20,
             bias,
             "bs",
-            maps.DefaultRegionCode);
+            RegionCode: null);
 
         return SearchPlacesAsync("v1/places:searchText", payload, cancellationToken);
     }
@@ -71,7 +70,7 @@ public sealed class GooglePlacesApiClient(
         GoogleMapsGuard.EnsureConfigured(maps);
 
         var region = string.IsNullOrWhiteSpace(query.RegionCode)
-            ? maps.DefaultRegionCode
+            ? null
             : query.RegionCode.Trim().ToUpperInvariant();
 
         var payload = new AutocompleteRequest(
@@ -194,7 +193,7 @@ public sealed class GooglePlacesApiClient(
         LocationRestriction LocationRestriction,
         string RankPreference,
         string LanguageCode,
-        string RegionCode);
+        string? RegionCode);
 
     private sealed record SearchTextRequest(
         string TextQuery,
@@ -203,13 +202,13 @@ public sealed class GooglePlacesApiClient(
         int PageSize,
         LocationBias? LocationBias,
         string LanguageCode,
-        string RegionCode);
+        string? RegionCode);
 
     private sealed record AutocompleteRequest(
         string Input,
         string? SessionToken,
         string LanguageCode,
-        string RegionCode);
+        string? RegionCode);
 
     private sealed record LocationRestriction(Circle Circle);
 

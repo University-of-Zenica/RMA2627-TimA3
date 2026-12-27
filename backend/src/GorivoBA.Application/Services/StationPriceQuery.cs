@@ -27,6 +27,10 @@ public sealed class StationPriceQuery(IAppDbContext db) : IStationPriceQuery
     {
         ValidateCoordinates(query);
 
+        var hasLivePrices = await db.FuelPrices
+            .AsNoTracking()
+            .AnyAsync(price => price.Source != "seed", cancellationToken);
+
         var stations = db.Stations
             .AsNoTracking()
             .Include(station => station.Brand)
@@ -34,6 +38,12 @@ public sealed class StationPriceQuery(IAppDbContext db) : IStationPriceQuery
             .Include(station => station.Prices)
             .ThenInclude(price => price.FuelType)
             .Where(station => station.Prices.Any());
+
+        if (hasLivePrices)
+        {
+            stations = stations.Where(station =>
+                station.Prices.Any(price => price.Source != "seed"));
+        }
 
         if (query.CityId is Guid cityId)
         {
@@ -103,8 +113,11 @@ public sealed class StationPriceQuery(IAppDbContext db) : IStationPriceQuery
 
     private static StationPriceCardDto? Map(Station station, double? distanceKm)
     {
+        var livePrices = station.Prices.Where(price => price.Source != "seed").ToList();
+        var sourcePrices = livePrices.Count > 0 ? livePrices : station.Prices;
+
         var latestByCode = new Dictionary<string, FuelPrice>(StringComparer.Ordinal);
-        foreach (var price in station.Prices)
+        foreach (var price in sourcePrices)
         {
             if (!PriceCodeKeys.ContainsKey(price.FuelType.Code))
             {
@@ -139,6 +152,8 @@ public sealed class StationPriceQuery(IAppDbContext db) : IStationPriceQuery
             station.City.Name,
             distanceKm,
             prices,
-            latestByCode.Values.Max(price => price.ObservedAt));
+            latestByCode.Values.Max(price => price.ObservedAt),
+            station.Latitude,
+            station.Longitude);
     }
 }

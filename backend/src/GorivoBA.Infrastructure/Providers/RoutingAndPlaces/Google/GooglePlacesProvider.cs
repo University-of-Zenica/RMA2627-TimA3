@@ -57,7 +57,7 @@ public sealed class GooglePlacesProvider(
         var maxRadius = maps.MaxNearbyRadiusMeters <= 0 ? 50_000 : maps.MaxNearbyRadiusMeters;
         var radius = query.RadiusMeters is int requested
             ? Math.Min(requested, maxRadius)
-            : Math.Min(5_000, maxRadius);
+            : Math.Min(10_000, maxRadius);
 
         if (query.RadiusMeters is int tooLarge && tooLarge > maxRadius)
         {
@@ -87,6 +87,7 @@ public sealed class GooglePlacesProvider(
 
         return places
             .Where(HasCoordinates)
+            .Where(p => !IsElectricChargerOnly(p.DisplayName?.Text))
             .Select(p =>
             {
                 double? distanceKm = null;
@@ -142,6 +143,20 @@ public sealed class GooglePlacesProvider(
 
     private static bool HasCoordinates(GooglePlacesApiClient.GooglePlace place) =>
         place.Location is not null;
+
+    private static bool IsElectricChargerOnly(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return false;
+        }
+
+        var value = name.Trim().ToLowerInvariant();
+        return value.Contains("electric vehicle charger")
+            || value.Contains("ev charger")
+            || value.Contains("punjač za električna")
+            || value.Contains("punjac za elektricna");
+    }
 
     private static double HaversineKm(double latitude, double longitude, double stationLatitude, double stationLongitude)
     {
