@@ -1,14 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/storage/token_storage.dart';
 import '../core/theme/app_colors.dart';
+import '../features/auth/presentation/login_screen.dart';
+import '../features/auth/presentation/signup_screen.dart';
+import '../features/map/presentation/map_screen.dart';
 import '../features/prices/presentation/fuel_prices_screen.dart';
 import '../features/trips/presentation/trip_planner_screen.dart';
 import '../shared/widgets/app_bottom_nav.dart';
 
 final goRouter = GoRouter(
   initialLocation: '/prices',
+  redirect: (context, state) async {
+    final token = await TokenStorage.readToken();
+    final loggedIn = token != null && token.isNotEmpty;
+    final loggingIn =
+        state.matchedLocation == '/login' || state.matchedLocation == '/signup';
+
+    if (!loggedIn && !loggingIn) return '/login';
+    if (loggedIn && loggingIn) return '/prices';
+    return null;
+  },
   routes: [
+    GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+    GoRoute(path: '/signup', builder: (context, state) => const SignupScreen()),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
         return _AppShell(navigationShell: navigationShell);
@@ -26,9 +42,7 @@ final goRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/map',
-              builder: (context, state) => const _PlaceholderScreen(
-                title: 'Mapa',
-              ),
+              builder: (context, state) => const MapScreen(),
             ),
           ],
         ),
@@ -44,9 +58,8 @@ final goRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/recommended',
-              builder: (context, state) => const _PlaceholderScreen(
-                title: 'Preporuka',
-              ),
+              builder: (context, state) =>
+                  const _PlaceholderScreen(title: 'Preporuka'),
             ),
           ],
         ),
@@ -54,9 +67,8 @@ final goRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/shop',
-              builder: (context, state) => const _PlaceholderScreen(
-                title: 'Shop',
-              ),
+              builder: (context, state) =>
+                  const _PlaceholderScreen(title: 'Shop'),
             ),
           ],
         ),
