@@ -15,10 +15,13 @@ class RecommendedUiState {
     this.extraTripCost,
     this.savingsVsAverage,
     this.isRefreshing = false,
+    this.errorMessage,
   });
 
   final List<FuelType> fuelTypes;
-  final FuelType selectedFuelType;
+
+  /// `null` samo kada backend ne vrati nijednu vrstu goriva.
+  final FuelType? selectedFuelType;
   final double litersToRefuel;
   final double consumptionLitersPer100Km;
   final double currentLatitude;
@@ -33,6 +36,9 @@ class RecommendedUiState {
   final double? savingsVsAverage;
   final bool isRefreshing;
 
+  /// Greška ponovnog učitavanja nakon promjene filtera.
+  final String? errorMessage;
+
   RecommendedUiState copyWith({
     List<FuelType>? fuelTypes,
     FuelType? selectedFuelType,
@@ -45,9 +51,11 @@ class RecommendedUiState {
     double? extraTripCost,
     double? savingsVsAverage,
     bool? isRefreshing,
+    String? errorMessage,
     bool clearBest = false,
     bool clearExtraTripCost = false,
     bool clearSavingsVsAverage = false,
+    bool clearErrorMessage = false,
   }) {
     return RecommendedUiState(
       fuelTypes: fuelTypes ?? this.fuelTypes,
@@ -65,6 +73,8 @@ class RecommendedUiState {
           ? null
           : (savingsVsAverage ?? this.savingsVsAverage),
       isRefreshing: isRefreshing ?? this.isRefreshing,
+      errorMessage:
+          clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
     );
   }
 }
