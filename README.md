@@ -67,51 +67,231 @@ GorivoBA/
 
 ---
 
-## Preduslovi za pokretanje
+## Pokretanje od nule
 
-* [.NET 10 SDK](https://dotnet.microsoft.com/download)
-* [Flutter SDK](https://docs.flutter.dev/get-started/install) (konfigurisan za Android i Web)
-* [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ili lokalni PostgreSQL 16+)
-* Git
+Ovaj dio je pisan za osobu koja na računaru **nema ništa** od alata potrebnih za GorivoBA. Koraci su za **Windows**. Nakon instalacije svakog alata zatvorite i ponovo otvorite terminal (PowerShell), inače nove komande neće biti prepoznate.
 
----
+Za rad trebaju tri stvari odjednom:
+1. PostgreSQL baza u Dockeru
+2. C# backend na `http://localhost:5225`
+3. Flutter klijent (Chrome ili Android emulator)
 
-## Upute za lokalno pokretanje
+Backend mora biti pokrenut **prije** Flutter aplikacije.
 
-### 1. Kloniranje repozitorija
-```bash
+### 1. Instalacija Git-a
+
+1. Otvorite [https://git-scm.com/download/win](https://git-scm.com/download/win) i preuzmite instalaciju.
+2. Pokrenite instalaciju i ostavite ponuđene opcije (uključujući Git u PATH).
+3. Otvorite novi PowerShell i provjerite:
+
+```powershell
+git --version
+```
+
+Ako vidite broj verzije, Git je spreman.
+
+### 2. Instalacija .NET 10 SDK
+
+Backend je pisan za **.NET 10**. Runtime sam nije dovoljan — treba SDK.
+
+1. Otvorite [https://dotnet.microsoft.com/download/dotnet/10.0](https://dotnet.microsoft.com/download/dotnet/10.0).
+2. Preuzmite **SDK** (ne samo Runtime) za Windows x64.
+3. Instalirajte, zatvorite terminal i u novom PowerShellu provjerite:
+
+```powershell
+dotnet --version
+```
+
+Očekivani početak verzije je `10.`.
+
+### 3. Instalacija Docker Desktopa
+
+Baza se ne instalira ručno. Docker pokreće PostgreSQL u kontejneru.
+
+1. Otvorite [https://www.docker.com/products/docker-desktop/](https://www.docker.com/products/docker-desktop/) i preuzmite Docker Desktop za Windows.
+2. Ako instalacija zatraži WSL 2, prihvatite i restartujte računar ako to zatraži.
+3. Pokrenite **Docker Desktop** i sačekajte da status bude spreman (Engine running).
+4. U novom PowerShellu provjerite:
+
+```powershell
+docker --version
+docker compose version
+```
+
+Docker Desktop mora ostati uključen dok radite na projektu.
+
+### 4. Instalacija Flutter SDK-a (Android i Web)
+
+1. Otvorite [https://docs.flutter.dev/get-started/install/windows](https://docs.flutter.dev/get-started/install/windows).
+2. Preuzmite Flutter SDK ZIP i raspakujte ga npr. u `C:\src\flutter`. **Nemojte** ga stavljati u `C:\Program Files`.
+3. Dodajte `C:\src\flutter\bin` u korisnički PATH:
+   * Windows pretraga → „Edit the system environment variables“
+   * Environment Variables → Path → Edit → New
+   * Unesite putanju do `bin` foldera Fluttera
+4. Otvorite novi PowerShell i pokrenite:
+
+```powershell
+flutter --version
+flutter config --enable-web
+flutter doctor
+```
+
+`flutter doctor` treba da prijavi Flutter i Chrome. Ako Chrome nije instaliran, instalirajte ga sa [https://www.google.com/chrome/](https://www.google.com/chrome/).
+
+#### Android emulator (opcionalno, ako ne koristite samo Web)
+
+1. Instalirajte [Android Studio](https://developer.android.com/studio).
+2. U Android Studio: **More Actions → SDK Manager** i instalirajte Android SDK, SDK Platform i Android Emulator.
+3. U **Device Manager** kreirajte emulator (npr. Pixel) i pokrenite ga.
+4. Prihvatite licence:
+
+```powershell
+flutter doctor --android-licenses
+flutter doctor
+```
+
+Na Androidu aplikacija zove backend preko `http://10.0.2.2:5225` (to je localhost računara iz emulatora). Zato emulator radi samo dok je backend pokrenut na istom računaru.
+
+### 5. Preuzimanje projekta
+
+```powershell
 git clone https://github.com/University-of-Zenica/RMA2627-TimA3.git
 cd RMA2627-TimA3
 ```
 
-### 2. Pokretanje baze podataka (PostgreSQL)
-U root folderu projekta pokrenuti Docker kontejner:
-```bash
+Ako već imate folder projekta na disku, samo uđite u njega, npr.:
+
+```powershell
+cd C:\Users\DZENAN\Desktop\GorivoBA
+```
+
+Sve naredne komande kreću iz **root foldera** projekta (tamo gdje su `README.md` i `docker-compose.yml`), osim ako nije drugačije napisano.
+
+### 6. Pokretanje baze podataka (PostgreSQL)
+
+Provjerite da je Docker Desktop pokrenut, zatim u root folderu:
+
+```powershell
 docker compose up -d
 ```
-Podrazumijevani lokalni parametri iz `docker-compose.yml`:
+
+Prvi put Docker skida sliku `postgres:16`, što može potrajati. Provjera:
+
+```powershell
+docker compose ps
+```
+
+Kontejner `gorivoba-postgres` treba biti u stanju `running`.
+
+Lokalni parametri:
 * **Host:** `localhost`
-* **Port:** `5432`
+* **Port na računaru:** `5433` (namjerno, jer `5432` često već zauzima lokalni PostgreSQL)
 * **Baza:** `gorivoba`
 * **Korisnik / Lozinka:** `gorivoba` / `gorivoba`
 
-### 3. Pokretanje C# Backenda
-```bash
+Ovi podaci su već upisani u `backend/src/GorivoBA.Api/appsettings.Development.json`. Ne treba ih mijenjati za lokalni rad.
+
+Zaustavljanje baze kasnije:
+
+```powershell
+docker compose stop
+```
+
+### 7. Google Maps ključ (User Secrets)
+
+Za rute, pretragu mjesta i geokodiranje backend koristi Google Maps Platform. Ključ **ne ide** u Git, README ni `appsettings`. Čuva se lokalno preko .NET User Secrets.
+
+Ključ dobija osoba kojoj je namijenjen. U naredbi ispod ostaje samo hint:
+
+```powershell
+cd backend\src\GorivoBA.Api
+dotnet user-secrets set "GoogleMaps:ApiKey" "ovdje-ide-google-maps-kljuc-koji-ste-dobili"
+dotnet user-secrets list
+cd ..\..\..
+```
+
+`dotnet user-secrets list` treba da ispiše `GoogleMaps:ApiKey` sa vrijednošću koju ste unijeli.
+
+Napomene:
+* Javni API `cijenegoriva.ba` ne traži ključ.
+* Ako ključ nije postavljen, backend se i dalje pokreće, ali Google rute i Places prelaze na lokalni fallback.
+* Ključ nikada ne šaljite u commit, screenshot ni chat grupe.
+
+### 8. Pokretanje C# backenda
+
+Otvorite **poseban** PowerShell prozor, uđite u root projekta i pokrenite:
+
+```powershell
 cd backend
 dotnet restore
 dotnet build
 dotnet run --project src/GorivoBA.Api
 ```
-*(Napomena: API ključeve za Google Routes/Places i `cijenegoriva.ba` postaviti lokalno u `appsettings.Development.json` ili putem User Secrets — nikada ih ne commitovati u repozitorij.)*
 
-### 4. Pokretanje Flutter aplikacije
-```bash
+Pri prvom pokretanju u Development okruženju API sam primijeni EF migracije i upiše početne podatke (gradovi, pumpe, demo korisnik).
+
+Ostavite ovaj prozor otvoren. Uspješno pokretanje izgleda otprilike ovako:
+* API sluša na `http://localhost:5225`
+* dokumentacija: [http://localhost:5225/scalar](http://localhost:5225/scalar)
+
+Demo prijava nakon seeda:
+* **Email:** `demo@gorivoba.ba`
+* **Lozinka:** `demo`
+
+Možete se i registrovati novim nalogom iz aplikacije.
+
+### 9. Pokretanje Flutter aplikacije
+
+Otvorite **treći** PowerShell prozor, u root projekta:
+
+```powershell
 cd mobile
 flutter pub get
-flutter run -d chrome      # Za pokretanje Web verzije
-# ili
-flutter run                # Za pokretanje na povezanom Android uređaju/emulatoru
 ```
+
+**Web (Chrome):**
+
+```powershell
+flutter run -d chrome
+```
+
+**Android emulator** (emulator mora biti već upaljen):
+
+```powershell
+flutter devices
+flutter run
+```
+
+Ako je ponuđeno više uređaja, izaberite emulator ili Chrome.
+
+Aplikacija prvo otvara prijavu. Bez pokrenutog backenda prijava i podaci neće raditi.
+
+### 10. Brza provjera da sve radi
+
+1. `docker compose ps` pokazuje `gorivoba-postgres`.
+2. [http://localhost:5225/scalar](http://localhost:5225/scalar) se otvara u browseru.
+3. Flutter se otvara na ekranu prijave.
+4. Prijava sa `demo@gorivoba.ba` / `demo` vodi na cijene.
+
+### Česti problemi
+
+| Problem | Šta uraditi |
+|---|---|
+| `git`, `dotnet`, `flutter` ili `docker` nije prepoznat | Zatvorite terminal, provjerite PATH, otvorite novi PowerShell. |
+| Docker: cannot connect to the engine | Pokrenite Docker Desktop i sačekajte da Engine bude running. |
+| Port `5433` zauzet | Ugasite drugi kontejner ili proces na tom portu, pa ponovo `docker compose up -d`. |
+| Backend: connection refused prema bazi | Baza nije dignuta ili nije na portu `5433`. Pokrenite korak 6. |
+| Flutter: nije moguće spojiti se na API | Backend nije pokrenut, ili nije na `http://localhost:5225`. |
+| Android emulator ne vidi API | Backend mora raditi na istom računaru; emulator koristi `10.0.2.2`, ne `localhost`. |
+| Google rute ne rade | Provjerite User Secrets iz koraka 7 i restartujte backend. |
+
+### Gašenje
+
+1. U Flutter terminalu pritisnite `q`.
+2. U backend terminalu pritisnite `Ctrl+C`.
+3. Po želji: `docker compose stop`.
+
+Sljedeći put dovoljno je: Docker Desktop → `docker compose up -d` → backend → Flutter. Instalacije iz koraka 1–4 rade se samo jednom.
 
 ---
 
