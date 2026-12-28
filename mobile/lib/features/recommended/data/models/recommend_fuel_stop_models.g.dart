@@ -14,6 +14,8 @@ RecommendFuelStopRequestModel _$RecommendFuelStopRequestModelFromJson(
   currentLatitude: (json['currentLatitude'] as num).toDouble(),
   currentLongitude: (json['currentLongitude'] as num).toDouble(),
   litersToRefuel: (json['litersToRefuel'] as num?)?.toDouble(),
+  consumptionLitersPer100Km: (json['consumptionLitersPer100Km'] as num?)
+      ?.toDouble(),
 );
 
 Map<String, dynamic> _$RecommendFuelStopRequestModelToJson(
@@ -24,6 +26,7 @@ Map<String, dynamic> _$RecommendFuelStopRequestModelToJson(
   'currentLatitude': instance.currentLatitude,
   'currentLongitude': instance.currentLongitude,
   'litersToRefuel': instance.litersToRefuel,
+  'consumptionLitersPer100Km': instance.consumptionLitersPer100Km,
 };
 
 RecommendFuelStopDtoModel _$RecommendFuelStopDtoModelFromJson(

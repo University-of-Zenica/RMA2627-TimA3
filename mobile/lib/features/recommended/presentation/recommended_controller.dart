@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 
+import '../../../core/location/device_location.dart';
 import '../../../core/network/api_constants.dart';
+import '../../../core/network/api_error.dart';
 import '../../../core/network/dio_client.dart';
 import '../data/recommended_api_repository.dart';
 import '../domain/fuel_price.dart';
@@ -22,14 +25,30 @@ final recommendedControllerProvider =
   RecommendedController.new,
 );
 
+String recommendedErrorMessage(Object error) {
+  if (error is DeviceLocationException) return error.message;
+  return apiErrorMessage(
+    error,
+    fallback: 'Greška pri učitavanju preporuke. Pokušajte ponovo.',
+  );
+}
+
 class RecommendedController extends AsyncNotifier<RecommendedUiState> {
-  /// Seed grad Zenica (`DbSeeder`). Aplikacija nema geolokacijski paket.
-  static const _defaultLatitude = 44.2034;
-  static const _defaultLongitude = 17.9078;
   static const _defaultLiters = 40.0;
+
+  int _requestId = 0;
 
   @override
   Future<RecommendedUiState> build() => _bootstrap();
+
+  Future<void> retry() async {
+    final current = state.asData?.value;
+    if (current == null) {
+      ref.invalidateSelf();
+      return;
+    }
+    await _reload(current);
+  }
 
   Future<void> setVehicleConsumption(double litersPer100Km) async {
     final current = state.asData?.value;
@@ -41,7 +60,9 @@ class RecommendedController extends AsyncNotifier<RecommendedUiState> {
 
   Future<void> selectFuelType(FuelType fuelType) async {
     final current = state.asData?.value;
-    if (current == null || current.selectedFuelType.id == fuelType.id) return;
+    if (current == null || current.selectedFuelType?.id == fuelType.id) {
+      return;
+    }
     await _reload(current.copyWith(selectedFuelType: fuelType));
   }
 
@@ -53,55 +74,93 @@ class RecommendedController extends AsyncNotifier<RecommendedUiState> {
 
   Future<RecommendedUiState> _bootstrap() async {
     final repository = ref.read(recommendedRepositoryProvider);
-    final fuelTypes = await repository.fetchFuelTypes();
-    if (fuelTypes.isEmpty) {
-      throw StateError('Nema tipova goriva za preporuku.');
-    }
-
-    final selected = fuelTypes.firstWhere(
-      (type) => type.code == 'BMB95' || type.name == 'BMB 95',
-      orElse: () => fuelTypes.first,
-    );
+    final results = await Future.wait<Object>([
+      DeviceLocation.current(),
+      repository.fetchFuelTypes(),
+    ]);
+    final location = results[0] as LatLng;
+    final fuelTypes = results[1] as List<FuelType>;
 
     final draft = RecommendedUiState(
       fuelTypes: fuelTypes,
-      selectedFuelType: selected,
+      selectedFuelType: _defaultFuelType(fuelTypes),
       litersToRefuel: _defaultLiters,
       consumptionLitersPer100Km: ApiConstants.demoConsumptionLitersPer100Km,
-      currentLatitude: _defaultLatitude,
-      currentLongitude: _defaultLongitude,
+      currentLatitude: location.latitude,
+      currentLongitude: location.longitude,
     );
 
     return _load(draft);
   }
 
+  /// `RecommendFuelStopDto` ne vraća `fuelTypeId` vozila, pa se početni
+  /// odabir radi po kodu iz seed-a (fallback: prvi tip sa servera).
+  FuelType? _defaultFuelType(List<FuelType> fuelTypes) {
+    if (fuelTypes.isEmpty) return null;
+    return fuelTypes.firstWhere(
+      (type) => type.code == 'BMB95',
+      orElse: () => fuelTypes.first,
+    );
+  }
+
   Future<void> _reload(RecommendedUiState next) async {
-    state = AsyncData(next.copyWith(isRefreshing: true));
+    final requestId = ++_requestId;
+    state = AsyncData(
+      next.copyWith(isRefreshing: true, clearErrorMessage: true),
+    );
     try {
-      state = AsyncData(await _load(next));
-    } catch (error, stackTrace) {
-      state = AsyncError(error, stackTrace);
+      final loaded = await _load(next);
+      if (requestId != _requestId) return;
+      state = AsyncData(loaded);
+    } catch (error) {
+      if (requestId != _requestId) return;
+      state = AsyncData(
+        next.copyWith(
+          isRefreshing: false,
+          errorMessage: recommendedErrorMessage(error),
+          otherOptions: const [],
+          clearBest: true,
+          clearExtraTripCost: true,
+          clearSavingsVsAverage: true,
+        ),
+      );
     }
   }
 
   Future<RecommendedUiState> _load(RecommendedUiState draft) async {
-    final repository = ref.read(recommendedRepositoryProvider);
+    final fuelType = draft.selectedFuelType;
+    if (fuelType == null) {
+      return draft.copyWith(isRefreshing: false, clearErrorMessage: true);
+    }
 
-    final results = await Future.wait([
+    final repository = ref.read(recommendedRepositoryProvider);
+    final results = await Future.wait<Object?>([
       repository.recommendFuelStop(
         vehicleId: ApiConstants.demoVehicleId,
-        fuelTypeId: draft.selectedFuelType.id,
+        fuelTypeId: fuelType.id,
         currentLatitude: draft.currentLatitude,
         currentLongitude: draft.currentLongitude,
         litersToRefuel: draft.litersToRefuel,
+        consumptionLitersPer100Km: draft.consumptionLitersPer100Km,
       ),
-      repository.fetchPrices(fuelTypeId: draft.selectedFuelType.id),
+      repository.fetchPrices(fuelTypeId: fuelType.id),
       repository.fetchStations(),
     ]);
 
-    final best = results[0] as RecommendFuelStop;
+    final best = results[0] as RecommendFuelStop?;
     final prices = results[1] as List<FuelPrice>;
     final stations = results[2] as List<Station>;
+
+    if (best == null) {
+      return draft.copyWith(
+        otherOptions: const [],
+        isRefreshing: false,
+        clearBest: true,
+        clearExtraTripCost: true,
+        clearSavingsVsAverage: true,
+        clearErrorMessage: true,
+      );
+    }
 
     final options = _buildOptions(
       prices: prices,
@@ -112,16 +171,7 @@ class RecommendedController extends AsyncNotifier<RecommendedUiState> {
       consumptionLitersPer100Km: draft.consumptionLitersPer100Km,
     )..sort((a, b) => a.estimatedFuelCost.compareTo(b.estimatedFuelCost));
 
-    final extraTripCost = _extraTripCost(
-      estimatedFuelCost: best.estimatedFuelCost,
-      fuelPrice: best.fuelPrice,
-      litersToRefuel: draft.litersToRefuel,
-    );
-
-    final savingsVsAverage = _savingsVsAverage(
-      best: best,
-      options: options,
-    );
+    final savingsVsAverage = _savingsVsAverage(best: best, options: options);
 
     return draft.copyWith(
       best: best,
@@ -129,9 +179,13 @@ class RecommendedController extends AsyncNotifier<RecommendedUiState> {
         for (final option in options)
           if (option.stationId != best.stationId) option,
       ],
-      extraTripCost: extraTripCost,
+      extraTripCost: _round2(
+        best.estimatedFuelCost - draft.litersToRefuel * best.fuelPrice,
+      ),
       savingsVsAverage: savingsVsAverage,
+      clearSavingsVsAverage: savingsVsAverage == null,
       isRefreshing: false,
+      clearErrorMessage: true,
     );
   }
 
@@ -158,8 +212,7 @@ class RecommendedController extends AsyncNotifier<RecommendedUiState> {
           station.longitude,
         ),
       );
-      final extraFuel =
-          (detourKm / 100.0) * consumptionLitersPer100Km;
+      final extraFuel = (detourKm / 100.0) * consumptionLitersPer100Km;
       final estimatedFuelCost = _round2(
         (litersToRefuel + extraFuel) * price.amount,
       );
@@ -180,19 +233,11 @@ class RecommendedController extends AsyncNotifier<RecommendedUiState> {
     return options;
   }
 
-  double? _extraTripCost({
-    required double estimatedFuelCost,
-    required double fuelPrice,
-    required double litersToRefuel,
-  }) {
-    return _round2(estimatedFuelCost - litersToRefuel * fuelPrice);
-  }
-
   double? _savingsVsAverage({
     required RecommendFuelStop best,
     required List<RecommendedOption> options,
   }) {
-    if (options.isEmpty) return null;
+    if (options.length < 2) return null;
     final average = options
             .map((option) => option.estimatedFuelCost)
             .reduce((a, b) => a + b) /

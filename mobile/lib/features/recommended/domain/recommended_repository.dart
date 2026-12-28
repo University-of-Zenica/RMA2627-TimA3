@@ -6,12 +6,14 @@ import 'station.dart';
 abstract class RecommendedRepository {
   Future<List<FuelType>> fetchFuelTypes();
 
-  Future<RecommendFuelStop> recommendFuelStop({
+  /// `null` kada backend nema nijednu cijenu za zadane filtere (HTTP 404).
+  Future<RecommendFuelStop?> recommendFuelStop({
     String? vehicleId,
     String? fuelTypeId,
     required double currentLatitude,
     required double currentLongitude,
     double? litersToRefuel,
+    double? consumptionLitersPer100Km,
   });
 
   Future<List<FuelPrice>> fetchPrices({String? fuelTypeId});

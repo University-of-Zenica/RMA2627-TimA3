@@ -12,6 +12,7 @@ class RecommendFuelStopRequestModel {
     required this.currentLatitude,
     required this.currentLongitude,
     this.litersToRefuel,
+    this.consumptionLitersPer100Km,
   });
 
   final String? vehicleId;
@@ -19,6 +20,7 @@ class RecommendFuelStopRequestModel {
   final double currentLatitude;
   final double currentLongitude;
   final double? litersToRefuel;
+  final double? consumptionLitersPer100Km;
 
   factory RecommendFuelStopRequestModel.fromJson(Map<String, dynamic> json) =>
       _$RecommendFuelStopRequestModelFromJson(json);

@@ -25,23 +25,31 @@ class RecommendedApiRepository implements RecommendedRepository {
   }
 
   @override
-  Future<RecommendFuelStop> recommendFuelStop({
+  Future<RecommendFuelStop?> recommendFuelStop({
     String? vehicleId,
     String? fuelTypeId,
     required double currentLatitude,
     required double currentLongitude,
     double? litersToRefuel,
+    double? consumptionLitersPer100Km,
   }) async {
-    final response = await _dio.post<Map<String, dynamic>>(
-      '/api/recommendations/fuel-stop',
-      data: RecommendFuelStopRequestModel(
-        vehicleId: vehicleId,
-        fuelTypeId: fuelTypeId,
-        currentLatitude: currentLatitude,
-        currentLongitude: currentLongitude,
-        litersToRefuel: litersToRefuel,
-      ).toJson(),
-    );
+    final Response<Map<String, dynamic>> response;
+    try {
+      response = await _dio.post<Map<String, dynamic>>(
+        '/api/recommendations/fuel-stop',
+        data: RecommendFuelStopRequestModel(
+          vehicleId: vehicleId,
+          fuelTypeId: fuelTypeId,
+          currentLatitude: currentLatitude,
+          currentLongitude: currentLongitude,
+          litersToRefuel: litersToRefuel,
+          consumptionLitersPer100Km: consumptionLitersPer100Km,
+        ).toJson(),
+      );
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) return null;
+      rethrow;
+    }
 
     final data = response.data;
     if (data == null) {
