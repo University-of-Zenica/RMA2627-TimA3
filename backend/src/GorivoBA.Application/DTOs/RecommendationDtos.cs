@@ -7,7 +7,8 @@ public sealed record RecommendFuelStopRequest(
     Guid? FuelTypeId,
     double CurrentLatitude,
     double CurrentLongitude,
-    decimal? LitersToRefuel);
+    decimal? LitersToRefuel,
+    decimal? ConsumptionLitersPer100Km = null);
 
 public sealed record RecommendFuelStopDto(
     Guid StationId,

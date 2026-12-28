@@ -28,6 +28,11 @@ public sealed class RecommendationsController(IAppDbContext db) : ControllerBase
             }
         }
 
+        if (request.ConsumptionLitersPer100Km is > 0)
+        {
+            consumption = request.ConsumptionLitersPer100Km.Value;
+        }
+
         var prices = db.FuelPrices
             .AsNoTracking()
             .Include(p => p.Station).ThenInclude(s => s.City)
